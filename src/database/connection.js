@@ -18,11 +18,11 @@ const SQLConnect = {
       SQL.connect(sqlConfig)
         .then((pool) => {
           return pool.request()
-            .input('CommentCode', SQL.NVarChar, CommentCode)
+            .input('CommentCode', SQL.UniqueIdentifier, CommentCode)
             .input('FilterJSON', SQL.NVarChar, FilterJSON)
             .input('Comments', SQL.NVarChar, Comments)
             .input('ReportName', SQL.NVarChar, ReportName)
-            .input('Username', SQL.NVarChar, Username)
+            .input('UserName', SQL.NVarChar, Username)
             .input('KPI', SQL.NVarChar, KPI)
             .query(query);
         })
@@ -38,7 +38,7 @@ const SQLConnect = {
       SQL.connect(sqlConfig)
         .then((pool) => {
           return pool.request()
-            .input('CommentID', SQL.NVarChar, CommentID)
+            .input('CommentID', SQL.UniqueIdentifier, CommentID)
             .query(query);
         })
         .then((result) => resolve(result))

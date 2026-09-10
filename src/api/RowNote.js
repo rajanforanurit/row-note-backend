@@ -4,6 +4,14 @@ const verifyHmac = require("../middleware/verifyHmac");
 const { isEmpty } = require("../utils/utils");
 const router = express.Router();
 
+const GUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+
+const sanitizeGuid = (value) => {
+    if (isEmpty(value)) return null;
+    const cleaned = String(value).trim().replace(/^\{|\}$/g, "");
+    return GUID_RE.test(cleaned) ? cleaned : null;
+};
+
 router.post("/", verifyHmac, (req, res) => {
     const { action, CommentCode, CommentID, FilterJSON, Comments, ReportName = "", Username = "", KPI = "{}" } = req.body;
 
@@ -12,14 +20,19 @@ router.post("/", verifyHmac, (req, res) => {
             return res.status(400).json({ code: 400, msg: "Bad request: FilterJSON and Comments are required for save" });
         }
 
+        const previousCommentCode = sanitizeGuid(CommentID);
+        if (!isEmpty(CommentID) && !previousCommentCode) {
+            console.warn("Ignoring non-GUID CommentID on save:", CommentID);
+        }
+
         SQLConnect.insertRowNote({ CommentCode, FilterJSON, Comments, ReportName, Username, KPI })
             .then(() => {
-                if (!isEmpty(CommentID)) {
-                    return SQLConnect.deleteRowNote({ CommentID })
-                        .then(() => res.json({ code: 200, msg: "Comment saved and old comment deleted successfully" }))
+                if (previousCommentCode) {
+                    return SQLConnect.deleteRowNote({ CommentID: previousCommentCode })
+                        .then(() => res.json({ code: 200, msg: "Comment saved and old comment deactivated successfully" }))
                         .catch((err) => {
                             console.error("deleteRowNote error:", err);
-                            res.status(500).json({ code: 500, msg: "Comment saved but failed to delete old comment" });
+                            res.status(200).json({ code: 200, msg: "Comment saved, but the previous comment could not be deactivated" });
                         });
                 }
                 res.json({ code: 200, msg: "Comment saved successfully" });
@@ -29,10 +42,11 @@ router.post("/", verifyHmac, (req, res) => {
                 res.status(500).json({ code: 500, msg: "Failed to save comment" });
             });
     } else if (action === "delete") {
-        if (isEmpty(CommentID)) {
-            return res.status(400).json({ code: 400, msg: "Bad request: CommentID is required" });
+        const targetCommentCode = sanitizeGuid(CommentID);
+        if (!targetCommentCode) {
+            return res.status(400).json({ code: 400, msg: "Bad request: CommentID must be a valid GUID" });
         }
-        SQLConnect.deleteRowNote({ CommentID })
+        SQLConnect.deleteRowNote({ CommentID: targetCommentCode })
             .then(() => res.json({ code: 200, msg: "Comment deleted successfully" }))
             .catch((err) => {
                 console.error("deleteRowNote error:", err);

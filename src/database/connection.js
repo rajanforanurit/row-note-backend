@@ -14,37 +14,25 @@ const SQLConnect = {
   insertRowNote: ({ CommentCode, FilterJSON, Comments, ReportName, Username, KPI }) => {
     const query = process.env.ROW_NOTE_INSERT;
     const sqlConfig = getRowNoteConfig();
-    return new Promise((resolve, reject) => {
-      SQL.connect(sqlConfig)
-        .then((pool) => {
-          return pool.request()
-            .input('CommentCode', SQL.UniqueIdentifier, CommentCode)
-            .input('FilterJSON', SQL.NVarChar, FilterJSON)
-            .input('Comments', SQL.NVarChar, Comments)
-            .input('ReportName', SQL.NVarChar, ReportName)
-            .input('UserName', SQL.NVarChar, Username)
-            .input('KPI', SQL.NVarChar, KPI)
-            .query(query);
-        })
-        .then((result) => resolve(result))
-        .catch((err) => reject(err));
-      SQL.on("error", (err) => reject(err));
-    });
+    return SQL.connect(sqlConfig).then((pool) =>
+      pool.request()
+        .input('CommentCode', SQL.UniqueIdentifier, CommentCode)
+        .input('FilterJSON', SQL.NVarChar, FilterJSON)
+        .input('Comments', SQL.NVarChar, Comments)
+        .input('ReportName', SQL.NVarChar, ReportName)
+        .input('UserName', SQL.NVarChar, Username)
+        .input('KPI', SQL.NVarChar, KPI)
+        .query(query)
+    );
   },
-  deleteRowNote: ({ CommentID }) => {
-    const query = process.env.ROW_NOTE_DELETE;
+  deactivateByFilter: ({ FilterJSON }) => {
+    const query = process.env.ROW_NOTE_DEACTIVATE;
     const sqlConfig = getRowNoteConfig();
-    return new Promise((resolve, reject) => {
-      SQL.connect(sqlConfig)
-        .then((pool) => {
-          return pool.request()
-            .input('CommentID', SQL.UniqueIdentifier, CommentID)
-            .query(query);
-        })
-        .then((result) => resolve(result))
-        .catch((err) => reject(err));
-      SQL.on("error", (err) => reject(err));
-    });
+    return SQL.connect(sqlConfig).then((pool) =>
+      pool.request()
+        .input('FilterJSON', SQL.NVarChar, FilterJSON)
+        .query(query)
+    );
   },
 };
 

@@ -1,11 +1,15 @@
 {
   "name": "row-note-backend",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Backend service for the Row Note Power BI custom visual",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js",
+    "smoke": "node scripts/smoke-test.js"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "keywords": [],
   "author": "",

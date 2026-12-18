@@ -1,7 +1,8 @@
 const crypto = require("crypto");
+const { env } = require("../config/env");
 
-const HMAC_TIME_WINDOW_MS = 5 * 60 * 1000;
-
+// Same scheme as before, so the visual's signing code does not change:
+//   Authorization: HMAC <timestampMs>:<hex(HMAC_SHA256(`${ts}:${METHOD}:${JSON.stringify(body)}`))>
 const verifyHmac = (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
@@ -18,11 +19,11 @@ const verifyHmac = (req, res, next) => {
         const signature = parts.slice(1).join(":");
         const requestTime = Number(ts);
 
-        if (isNaN(requestTime) || Math.abs(Date.now() - requestTime) > HMAC_TIME_WINDOW_MS) {
+        if (isNaN(requestTime) || Math.abs(Date.now() - requestTime) > env.hmacWindowMs) {
             return res.status(401).json({ code: 401, msg: "Request expired or invalid timestamp" });
         }
 
-        const secret = process.env.HMAC_SECRET;
+        const secret = env.hmacSecret;
         if (!secret) {
             return res.status(500).json({ code: 500, msg: "Server HMAC secret not configured" });
         }
@@ -31,7 +32,9 @@ const verifyHmac = (req, res, next) => {
         const message = `${ts}:${req.method}:${bodyStr}`;
         const expected = crypto.createHmac("sha256", secret).update(message).digest("hex");
 
-        if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
+        const a = Buffer.from(signature);
+        const b = Buffer.from(expected);
+        if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
             return res.status(401).json({ code: 401, msg: "Invalid signature" });
         }
 
